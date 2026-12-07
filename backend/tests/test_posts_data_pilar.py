@@ -143,3 +143,9 @@ def test_lista_e_calendario_trazem_resumo_das_imagens(client, db):
     assert {k: item[k] for k in esperado} == esperado
     cal = client.get("/posts/calendar", params={"month": "2030-02"}).json()[0]
     assert {k: cal[k] for k in esperado} == esperado
+
+
+def test_pilares_novos_pesquisa_e_site_sao_aceitos_e_os_antigos_continuam(client):
+    for pilar in ("pesquisa", "site", "pov", "workflow", "company_method"):
+        r = client.post("/posts/", json={"hook": f"P {pilar}", "status": "draft", "pillar": pilar})
+        assert r.status_code == 201 and r.json()["pillar"] == pilar
