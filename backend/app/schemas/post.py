@@ -11,6 +11,8 @@ VALID_WORKFLOWS = {"manual", "pi1", "pi2"}
 # Chaves estáveis; os rótulos e cores ficam em frontend/src/lib/pillars.js
 VALID_PILLARS = {
     "workflow", "proof", "build", "pov", "story",
+    # Mon/Wed/Fri schedule of 7 Dec 2026 ("pov" above is Monday)
+    "pesquisa", "site",
     # Flowity company page
     "company_method", "company_problem", "company_trust", "company_behind",
 }

@@ -41,6 +41,20 @@ export const PILLARS = {
     goal: "Trust",
     color: "#FCD34D",
   },
+  pesquisa: {
+    key: "pesquisa",
+    label: "Research",
+    description: "The research: what was found and what it means.",
+    goal: "Authority",
+    color: "#A78BFA",
+  },
+  site: {
+    key: "site",
+    label: "Site piece",
+    description: "A published journal or blog piece, with its link.",
+    goal: "Visit the site",
+    color: "#34D399",
+  },
 };
 
 /** Flowity company page pillars (posted Mon/Wed/Fri, outside the personal rotation). */
@@ -80,17 +94,26 @@ export const COMPANY_PILLAR_KEYS = Object.keys(COMPANY_PILLARS);
 
 /** Rotation order; the plan walks it and wraps around. */
 export const PILLAR_ROTATION = ["workflow", "proof", "build", "pov", "story"];
-export const ALL_PILLARS = [...PILLAR_ROTATION, ...COMPANY_PILLAR_KEYS];
+/** Everything the editor offers for Nina's own LinkedIn (old rotation keys stay valid for old posts). */
+export const PERSONAL_PILLARS = [...PILLAR_ROTATION, "pesquisa", "site"];
+export const ALL_PILLARS = [...PERSONAL_PILLARS, ...COMPANY_PILLAR_KEYS];
+
+/**
+ * ONE PLACE TO CHANGE THE SCHEDULE (decision of 7 Dec 2026: Mon/Wed/Fri only).
+ * Weekday (date-fns getDay, 0 = Sunday) -> pillar. To go back to 7 days on the old rotation,
+ * set WEEKDAY_PILLARS = null and POSTING_DAYS = [0, 1, 2, 3, 4, 5, 6].
+ */
+export const WEEKDAY_PILLARS = { 1: "pov", 3: "pesquisa", 5: "site" };
 
 /** Pillars offered in the editor for a channel (see CHANNELS[...].pillars). */
 export function pillarsForChannel(set) {
   if (set === "company") return COMPANY_PILLAR_KEYS;
-  if (set === "personal") return PILLAR_ROTATION;
+  if (set === "personal") return PERSONAL_PILLARS;
   return ALL_PILLARS;
 }
 
-/** Posting days as date-fns getDay() numbers (0 = Sunday). Every day. */
-export const POSTING_DAYS = [0, 1, 2, 3, 4, 5, 6];
+/** Posting days as date-fns getDay() numbers (0 = Sunday). */
+export const POSTING_DAYS = WEEKDAY_PILLARS ? Object.keys(WEEKDAY_PILLARS).map(Number) : [0, 1, 2, 3, 4, 5, 6];
 
 export const dayKey = (date) => format(date, "yyyy-MM-dd");
 
@@ -118,13 +141,15 @@ export function planPillars({
   until,
   rotation = PILLAR_ROTATION,
   postingDays = POSTING_DAYS,
+  weekdayPillars = WEEKDAY_PILLARS,
 }) {
   const days = {};
   const postPlan = {};
   const hoje = startOfDay(today);
   const fim = startOfDay(until || today);
 
-  const anchor = posts
+  // Fixed weekday map: the pillar depends only on the day, so there is no cursor and no anchor.
+  const anchor = weekdayPillars ? undefined : posts
     .filter((p) => p.status === "published" && rotation.includes(p.pillar) && postTime(p))
     .sort((a, b) => postTime(b) - postTime(a))[0];
 
@@ -150,18 +175,18 @@ export function planPillars({
     const isPostingDay = postingDays.includes(getDay(d));
 
     if (doDia.length > 0) {
-      days[key] = { pillar: rotation[cursor], suggested: false };
+      days[key] = { pillar: weekdayPillars ? weekdayPillars[getDay(d)] : rotation[cursor], suggested: false };
       for (const post of doDia) {
-        const expected = rotation[cursor];
+        const expected = weekdayPillars ? weekdayPillars[getDay(d)] : rotation[cursor];
         postPlan[post.id] = {
           expected,
-          offStructure: Boolean(post.pillar) && post.pillar !== expected,
+          offStructure: Boolean(post.pillar) && Boolean(expected) && post.pillar !== expected,
         };
         const idx = rotation.indexOf(post.pillar);
         cursor = idx >= 0 ? (idx + 1) % rotation.length : (cursor + 1) % rotation.length;
       }
     } else if (isPostingDay && d >= hoje) {
-      days[key] = { pillar: rotation[cursor], suggested: true };
+      days[key] = { pillar: weekdayPillars ? weekdayPillars[getDay(d)] : rotation[cursor], suggested: true };
       cursor = (cursor + 1) % rotation.length;
     }
     // past posting day with no post: skipped, cursor stays

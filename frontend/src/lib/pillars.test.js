@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { PILLARS, PILLAR_ROTATION, planPillars } from "./pillars.js";
+import { PILLARS, PILLAR_ROTATION, WEEKDAY_PILLARS, POSTING_DAYS, planPillars as planPillarsRaw } from "./pillars.js";
+
+// The old tests cover the 7-day rotation (the mode Nina can switch back to); the weekday map has its own test below.
+const planPillars = (args) => planPillarsRaw({ weekdayPillars: null, postingDays: [0, 1, 2, 3, 4, 5, 6], ...args });
 
 const at = (m, d, h = 11) => new Date(2026, m - 1, d, h, 0).toISOString();
 // Wed 28 Oct 2026
@@ -101,5 +104,20 @@ describe("planPillars", () => {
       postingDays: [2, 4], // Tue, Thu
     });
     expect(Object.keys(days)).toEqual(["2026-10-29", "2026-11-03"]);
+  });
+});
+
+describe("Mon/Wed/Fri weekday map (7 Dec 2026)", () => {
+  it("posts only Monday, Wednesday and Friday, each with its fixed pillar", () => {
+    expect(POSTING_DAYS).toEqual([1, 3, 5]);
+    expect(WEEKDAY_PILLARS).toEqual({ 1: "pov", 3: "pesquisa", 5: "site" });
+    // Wed 28 Oct to Wed 4 Nov 2026
+    const { days } = planPillarsRaw({ posts: [], today: TODAY, until: new Date(2026, 10, 4) });
+    expect(days).toEqual({
+      "2026-10-28": { pillar: "pesquisa", suggested: true },
+      "2026-10-30": { pillar: "site", suggested: true },
+      "2026-11-02": { pillar: "pov", suggested: true },
+      "2026-11-04": { pillar: "pesquisa", suggested: true },
+    });
   });
 });

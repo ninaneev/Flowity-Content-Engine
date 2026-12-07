@@ -5,7 +5,7 @@ import ContentCalendar from "../components/calendar/ContentCalendar";
 import DayActionDialog from "../components/calendar/DayActionDialog";
 import PostModal from "../components/posts/PostModal";
 import { postsApi } from "../lib/api";
-import { PILLARS, PILLAR_ROTATION, COMPANY_PILLAR_KEYS, dayKey, planPillars } from "../lib/pillars.js";
+import { PILLARS, PERSONAL_PILLARS, COMPANY_PILLAR_KEYS, dayKey, planPillars } from "../lib/pillars.js";
 import { filterPosts } from "../lib/channels.js";
 import PostFilters, { useSavedFilters } from "../components/posts/PostFilters";
 import { DEFAULT_POST_TIME, atTimeOnDay, moveToDay } from "../lib/postDates.js";
@@ -221,7 +221,7 @@ export default function DashboardPage() {
 
       <div className="flex flex-wrap items-center gap-4 mb-4" aria-label="Content pillars">
         <span className="text-xs font-semibold text-text-secondary">Pillars (Mon to Fri, in this order)</span>
-        {PILLAR_ROTATION.map((key) => (
+        {PERSONAL_PILLARS.map((key) => (
           <div key={key} className="flex items-center gap-1.5" title={`${PILLARS[key].description} Goal: ${PILLARS[key].goal}.`}>
             <div className="w-2 h-2 rounded-full" style={{ backgroundColor: PILLARS[key].color }} />
             <span className="text-xs" style={{ color: PILLARS[key].color }}>{PILLARS[key].label}</span>
