@@ -107,7 +107,9 @@ export default function PipelinePage() {
   async function discard(post) {
     const reason = (window.prompt("Reason for discarding (one line):") || "").trim();
     if (!reason) return;
-    const note = `Discarded ${new Date().toISOString().slice(0, 10)}: ${reason}`;
+    // sv-SE formats as YYYY-MM-DD; Sao Paulo date so an evening discard is not stamped tomorrow (UTC)
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    const note = `Discarded ${today}: ${reason}`;
     await patchCard(post, { status: "archived", scheduled_at: null, notes: [post.notes, note].filter(Boolean).join("\n") });
   }
 
