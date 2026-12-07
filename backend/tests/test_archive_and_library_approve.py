@@ -59,3 +59,22 @@ def test_arquivado_nunca_sai_no_autopost(pg):
     with pg.connect() as conn:
         assert conn.execute(text("select count(*) from posts_due_now")).scalar() == 0
         assert conn.execute(text("select count(*) from posts where status = 'archived'")).scalar() == 3
+
+
+def test_tirar_da_agenda_limpa_data_volta_para_to_approve_e_guarda_texto(client):
+    quando = (_agora() + timedelta(days=3)).isoformat()
+    pid = client.post("/posts/", json={"hook": "Agendado", "body": "Texto", "status": "scheduled", "scheduled_at": quando}).json()["id"]
+    r = client.patch(f"/posts/{pid}", json={"status": "to_approve", "scheduled_at": None})
+    post = r.json()
+    assert (post["status"], post["scheduled_at"], post["body"]) == ("to_approve", None, "Texto")
+    assert client.get("/posts/", params={"status": "scheduled"}).json() == []
+
+
+def test_descartar_arquiva_limpa_data_e_guarda_motivo_nas_notas(client):
+    quando = (_agora() + timedelta(days=3)).isoformat()
+    pid = client.post("/posts/", json={"hook": "Falso", "status": "scheduled", "scheduled_at": quando, "notes": "antes"}).json()["id"]
+    r = client.patch(f"/posts/{pid}", json={"status": "archived", "scheduled_at": None, "notes": "antes\nDiscarded: afirma algo falso"})
+    post = r.json()
+    assert (post["status"], post["scheduled_at"]) == ("archived", None)
+    assert "afirma algo falso" in post["notes"]
+    assert client.get("/posts/", params={"status": "scheduled"}).json() == []

@@ -9,7 +9,7 @@ import { planPillars } from "../lib/pillars.js";
 import { filterPosts } from "../lib/channels.js";
 import PostFilters, { useSavedFilters } from "../components/posts/PostFilters";
 import { Link } from "react-router-dom";
-import { Archive, Layers, Undo2 } from "lucide-react";
+import { Archive, CalendarX, Layers, Undo2 } from "lucide-react";
 
 // Claude writes posts straight into To approve, so the board starts there.
 // Older idea/draft/revised posts are shown in To approve (see postsByStatus) so nothing disappears.
@@ -23,6 +23,8 @@ const PIPELINE_COLUMNS = [
 ];
 // Posts already out (or going out) are not archived from the card.
 const NOT_ARCHIVABLE = ["archived", "published", "publishing"];
+// Cards Make could still pick up: they get "Tirar da agenda" / "Descartar" instead of plain Archive.
+const ON_SCHEDULE = ["scheduled", "failed"];
 const CARD_BUTTON =
   "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-text-primary hover:border-flowity-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flowity-cyan";
 
@@ -90,6 +92,29 @@ export default function PipelinePage() {
     setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, status } : p)));
     try {
       const r = await postsApi.update(post.id, { status });
+      applySaved(r.data);
+    } catch (e) {
+      console.error(e);
+      applySaved(post);
+    }
+  }
+
+  // One PATCH sets status and clears the date together, so Make (claims only status = scheduled) cannot catch it between the two.
+  async function pullFromSchedule(post) {
+    await patchCard(post, { status: "to_approve", scheduled_at: null });
+  }
+
+  async function discard(post) {
+    const reason = (window.prompt("Reason for discarding (one line):") || "").trim();
+    if (!reason) return;
+    const note = `Discarded ${new Date().toISOString().slice(0, 10)}: ${reason}`;
+    await patchCard(post, { status: "archived", scheduled_at: null, notes: [post.notes, note].filter(Boolean).join("\n") });
+  }
+
+  async function patchCard(post, changes) {
+    setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, ...changes } : p)));
+    try {
+      const r = await postsApi.update(post.id, changes);
       applySaved(r.data);
     } catch (e) {
       console.error(e);
@@ -269,7 +294,29 @@ export default function PipelinePage() {
                         <Layers size={13} aria-hidden="true" />
                         Edit carousel
                       </Link>
-                      {!NOT_ARCHIVABLE.includes(post.status) && (
+                      {ON_SCHEDULE.includes(post.status) && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(event) => { event.stopPropagation(); pullFromSchedule(post); }}
+                            className={CARD_BUTTON}
+                            aria-label={`Take post ${post.id} off the schedule`}
+                          >
+                            <CalendarX size={13} aria-hidden="true" />
+                            Tirar da agenda
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(event) => { event.stopPropagation(); discard(post); }}
+                            className={CARD_BUTTON}
+                            aria-label={`Discard post ${post.id}`}
+                          >
+                            <Archive size={13} aria-hidden="true" />
+                            Descartar
+                          </button>
+                        </>
+                      )}
+                      {!ON_SCHEDULE.includes(post.status) && !NOT_ARCHIVABLE.includes(post.status) && (
                         <button
                           type="button"
                           onClick={(event) => { event.stopPropagation(); setStatus(post, "archived"); }}
