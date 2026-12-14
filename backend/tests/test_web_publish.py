@@ -28,7 +28,7 @@ def test_artigo_vencido_sai_com_repo_caminho_e_arquivo(pg):
     [r] = _claim_web(pg)
     assert r["id"] == pid
     assert r["slug"] == "what-is-a-signal"
-    assert r["repo"] == "ninaneev/flowity-executive-hub"
+    assert r["repo"] == "ninaneev/flowity-hub"
     assert r["path"] == "src/next/content/journal/auto/what-is-a-signal.md"
     assert r["page_url"] == "https://flowity.ai/journal/what-is-a-signal"
     assert r["content"].startswith("---\nslug: what-is-a-signal\nchannel: article\ndate: ")
